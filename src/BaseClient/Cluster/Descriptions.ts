@@ -75,6 +75,17 @@ https://support.ayakobot.com
   guilds,
   members,
  ),
+ RP_TOKEN: pluginBio(
+  'Ayako RP: roleplay actions like hugs and pats, with anime GIFs',
+  guilds,
+  members,
+  app?.approximate_user_install_count ?? 0,
+ ),
+ BOOSTERS_TOKEN: pluginBio(
+  'Ayako Boosters: Booster-Roles, milestones and a leaderboard for your Server Boosters',
+  guilds,
+  members,
+ ),
  VERIFICATION_TOKEN: pluginBio(
   'Ayako Verification: new members solve a captcha before they get in',
   guilds,

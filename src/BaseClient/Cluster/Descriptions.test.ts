@@ -15,6 +15,8 @@ const pluginKeys = [
  'BUMP_REMINDERS_TOKEN',
  'GIVEAWAYS_TOKEN',
  'VERIFICATION_TOKEN',
+ 'RP_TOKEN',
+ 'BOOSTERS_TOKEN',
 ] as const;
 
 // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -40,7 +42,7 @@ test('plugin bios use singular and plural counts', () => {
  assert.ok(many.includes('Managing `2 Members`\n'));
 });
 
-const userInstallable: readonly string[] = ['INFO_TOKEN', 'REMINDERS_TOKEN'];
+const userInstallable: readonly string[] = ['INFO_TOKEN', 'REMINDERS_TOKEN', 'RP_TOKEN'];
 
 test('only user-installable bots show user installs', () => {
  const bios = descriptions(4, 821, app);

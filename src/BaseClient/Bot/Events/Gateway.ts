@@ -5,6 +5,7 @@ import { GatewayOpcodes } from 'discord-api-types/gateway/v10';
 import cache from '../../../BaseClient/Bot/CacheHandlers/index.js';
 import { gateway } from '../Client.js';
 import guildLog from '../GuildLog/index.js';
+import '../GuildMembers.js';
 import Metrics from '../Metrics.js';
 
 gateway.setMaxListeners(Object.keys(WebSocketShardEvents).length);

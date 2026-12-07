@@ -70,8 +70,8 @@ const definitions: Array<{
  {
   key: 'RP_TOKEN',
   token: process.env.RP_TOKEN,
-  intents:
-   GatewayIntentBits.Guilds | GatewayIntentBits.GuildMessages | GatewayIntentBits.MessageContent,
+  guildLogThread: '1567701331056140309',
+  intents: GatewayIntentBits.Guilds,
  },
  {
   key: 'WELCOME_TOKEN',
@@ -129,6 +129,11 @@ const definitions: Array<{
   key: 'VERIFICATION_TOKEN',
   token: process.env.VERIFICATION_TOKEN,
   guildLogThread: '1564711516526084186',
+  intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
+ },
+ {
+  key: 'BOOSTERS_TOKEN',
+  token: process.env.BOOSTERS_TOKEN,
   intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
  },
 ];
