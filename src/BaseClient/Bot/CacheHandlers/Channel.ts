@@ -60,7 +60,11 @@ export default {
   p: Promise<unknown>[] = [],
  ) => {
   if (!data.status?.length) {
-   p.push(redis.channelStatus.del(data.guild_id, data.id));
+   p.push(
+    redis.channelStatus
+     .set(data.guild_id, data.id, '')
+     .then(() => redis.channelStatus.del(data.guild_id, data.id)),
+   );
    return p;
   }
 

@@ -86,7 +86,8 @@ const definitions: Array<{
   key: 'ECONOMY_TOKEN',
   token: process.env.ECONOMY_TOKEN,
   guildLogThread: '1554605692977938512',
-  intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMessages,
+  intents:
+   GatewayIntentBits.Guilds | GatewayIntentBits.GuildMessages | GatewayIntentBits.GuildMembers,
  },
  {
   key: 'CUSTOM_ROLES_TOKEN',

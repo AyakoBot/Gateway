@@ -75,6 +75,7 @@ export default {
   if ('geo_restricted' in data && data.geo_restricted) return p;
 
   const guildId = data.id;
+  const seededAt = Date.now();
 
   cache.members.set(guildId, data.member_count || 0);
   cache.emojis.set(guildId, data.emojis?.length || 0);
@@ -182,6 +183,8 @@ export default {
     const soundJson = JSON.stringify(rSound);
     redis.queueSync((p: ChainableCommanderInterface) => {
      p.set(`${redis.soundboards.key(sound.sound_id)}:current`, soundJson, 'EX', 604800);
+     p.hset(redis.soundboards.history(sound.sound_id), 'current', seededAt);
+     p.expire(redis.soundboards.history(sound.sound_id), 604800);
     });
    }
   }
@@ -198,6 +201,8 @@ export default {
     redis.queueSync((p: ChainableCommanderInterface) => {
      p.set(`${redis.voices.key(guildId, voice.user_id)}:current`, voiceJson, 'EX', 604800);
      p.hset(redis.voices.keystore(guildId), redis.voices.key(guildId, voice.user_id), 0);
+     p.hset(redis.voices.history(guildId, voice.user_id), 'current', seededAt);
+     p.expire(redis.voices.history(guildId, voice.user_id), 604800);
     });
    }
   }
