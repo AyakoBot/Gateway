@@ -91,4 +91,39 @@ https://support.ayakobot.com
   guilds,
   members,
  ),
+ LEVELING_TOKEN: pluginBio(
+  'Ayako Levelling: XP for chatting and voice, with level roles and leaderboards',
+  guilds,
+  members,
+ ),
+ VOICE_HUBS_TOKEN: pluginBio(
+  'Ayako Voice Hubs: members get their own voice channel when they join a hub',
+  guilds,
+  members,
+ ),
+ SUGGESTIONS_TOKEN: pluginBio(
+  'Ayako Suggestions: members suggest, everyone votes, your team decides',
+  guilds,
+  members,
+ ),
+ AUTO_RESPONDER_TOKEN: pluginBio(
+  'Ayako Auto Responder & React: replies and reactions to the words you choose',
+  guilds,
+  members,
+ ),
+ STICKY_TOKEN: pluginBio(
+  'Ayako Sticky: roles that survive a rejoin and messages that stay at the bottom',
+  guilds,
+  members,
+ ),
+ LOGGING_TOKEN: pluginBio(
+  'Ayako Logs: see what changes in your server and who changed it',
+  guilds,
+  members,
+ ),
+ CATEGORY_ROLES_TOKEN: pluginBio(
+  'Ayako Category Roles: divider roles that keep member profiles tidy',
+  guilds,
+  members,
+ ),
 });

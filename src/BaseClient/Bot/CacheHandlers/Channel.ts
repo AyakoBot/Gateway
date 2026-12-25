@@ -11,6 +11,9 @@ import {
 } from 'discord-api-types/gateway/v10';
 
 import redis from '../Cache.js';
+import { isShared } from '../Dedupe/presence.js';
+
+import storeChannel from './storeChannel.js';
 
 export default {
  [GatewayDispatchEvents.ChannelCreate]: (
@@ -18,7 +21,7 @@ export default {
   _: number | undefined,
   p: Promise<unknown>[] = [],
  ) => {
-  p.push(redis.channels.set(data));
+  p.push(storeChannel(data));
   return p;
  },
 
@@ -50,7 +53,7 @@ export default {
   _: number | undefined,
   p: Promise<unknown>[] = [],
  ) => {
-  p.push(redis.channels.set(data));
+  p.push(storeChannel(data));
   return p;
  },
 
@@ -88,7 +91,7 @@ export default {
   _: number | undefined,
   p: Promise<unknown>[] = [],
  ) => {
-  p.push(redis.channelStatus.delAll(data.guild_id));
+  if (!isShared(data.guild_id)) p.push(redis.channelStatus.delAll(data.guild_id));
 
   data.channels.forEach((c) => {
    if (!c.status.length) return;

@@ -28,10 +28,14 @@ import {
  type GuildMemberFlags,
 } from 'discord-api-types/v10';
 
-import firstGuildInteraction from '../../../Util/firstGuildInteraction.js';
+import firstGuildInteraction, {
+ forgetGuildInteraction,
+} from '../../../Util/firstGuildInteraction.js';
 import { priorityQueue } from '../../../Util/PriorityQueue/index.js';
 import redis from '../Cache.js';
 import { cache } from '../Client.js';
+
+import { mayNotReplace } from './storeChannel.js';
 
 export default {
  [GatewayDispatchEvents.GuildAuditLogEntryCreate]: async (
@@ -124,8 +128,9 @@ export default {
    (data.channels as unknown[])[i] = undefined;
    if (rChannel) {
     const channelJson = JSON.stringify(rChannel);
+    const condition = mayNotReplace(channel, guildId) ? ['NX'] : [];
     redis.queueSync((p: ChainableCommanderInterface) => {
-     p.set(`${redis.channels.key(channel.id)}:current`, channelJson, 'EX', 604800);
+     p.set(`${redis.channels.key(channel.id)}:current`, channelJson, 'EX', 604800, ...condition);
      p.hset(redis.channels.keystore(guildId), redis.channels.key(channel.id), 0);
     });
    }
@@ -269,6 +274,7 @@ export default {
   cache.stickers.delete(data.id);
   cache.sounds.delete(data.id);
 
+  p.push(forgetGuildInteraction(data.id));
   p.push(redis.guilds.del(data.id));
   p.push(redis.channelStatus.delAll(data.id));
   p.push(redis.pins.delAll(data.id));

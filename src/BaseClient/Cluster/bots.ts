@@ -135,6 +135,61 @@ const definitions: Array<{
  {
   key: 'BOOSTERS_TOKEN',
   token: process.env.BOOSTERS_TOKEN,
+  guildLogThread: '1585715467421622445',
+  intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
+ },
+ {
+  key: 'LEVELING_TOKEN',
+  token: process.env.LEVELING_TOKEN,
+  guildLogThread: '1585715469162385549',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildMembers |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.GuildVoiceStates |
+   GatewayIntentBits.MessageContent,
+ },
+ {
+  key: 'VOICE_HUBS_TOKEN',
+  token: process.env.VOICE_HUBS_TOKEN,
+  guildLogThread: '1585715470529466408',
+  intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildVoiceStates,
+ },
+ {
+  key: 'SUGGESTIONS_TOKEN',
+  token: process.env.SUGGESTIONS_TOKEN,
+  guildLogThread: '1585715471922102336',
+  intents: GatewayIntentBits.Guilds,
+ },
+ {
+  key: 'AUTO_RESPONDER_TOKEN',
+  token: process.env.AUTO_RESPONDER_TOKEN,
+  guildLogThread: '1585715474304471242',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.GuildExpressions |
+   GatewayIntentBits.MessageContent,
+ },
+ {
+  key: 'STICKY_TOKEN',
+  token: process.env.STICKY_TOKEN,
+  guildLogThread: '1585715475764084970',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildMembers |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.MessageContent,
+ },
+ {
+  key: 'LOGGING_TOKEN',
+  token: process.env.LOGGING_TOKEN,
+  guildLogThread: '1585715477210996929',
+ },
+ {
+  key: 'CATEGORY_ROLES_TOKEN',
+  token: process.env.CATEGORY_ROLES_TOKEN,
+  guildLogThread: '1585715478750437589',
   intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
  },
 ];
@@ -144,9 +199,13 @@ const lensIntents: Record<DedupeLens, [GatewayIntentBits, GatewayIntentBits]> = 
  [DedupeLens.Content]: [GatewayIntentBits.MessageContent, GatewayIntentBits.GuildMembers],
 };
 
-const getPriority = (index: number, intents: number, lens: DedupeLens): number => {
- if (index === 0) return 0;
+export const listsMembers = (intents: number): boolean =>
+ (intents & GatewayIntentBits.GuildMembers) !== 0;
 
+export const readsText = (intents: number): boolean =>
+ (intents & GatewayIntentBits.MessageContent) !== 0;
+
+const getRank = (intents: number, lens: DedupeLens): number => {
  const [lead, second] = lensIntents[lens];
  const hasLead = (intents & lead) !== 0;
  const hasSecond = (intents & second) !== 0;
@@ -156,8 +215,11 @@ const getPriority = (index: number, intents: number, lens: DedupeLens): number =
  return 1;
 };
 
+const getPriority = (index: number, intents: number, lens: DedupeLens): number =>
+ index === 0 ? 0 : getRank(intents, lens) * definitions.length + index;
+
 export const bots: BotConfig[] = definitions.map((d, i) => {
- const intents = d.intents ?? defaultIntents;
+ const intents = (d.intents ?? defaultIntents) | GatewayIntentBits.DirectMessages;
 
  return {
   key: d.key,

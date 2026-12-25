@@ -23,6 +23,7 @@ import {
 
 import redis from '../../BaseClient/Bot/Cache.js';
 import { api, cache as clientCache } from '../../BaseClient/Bot/Client.js';
+import { isShared } from '../../BaseClient/Bot/Dedupe/presence.js';
 import requestEventSubscribers from '../requestEventSubscribers.js';
 import requestVoiceChannelStatuses from '../requestVoiceChannelStatuses.js';
 
@@ -494,10 +495,7 @@ class RestQueue {
  //#region Guild Tasks
 
  private async taskAutoModRules(guildId: string): Promise<void> {
-  const perms = await getGuildPerms.call(redis, guildId, clientCache.user?.id || '0');
-  if ((perms.response & PermissionFlagsBits.ManageGuild) !== PermissionFlagsBits.ManageGuild) {
-   return;
-  }
+  if (!(await this.can(guildId, PermissionFlagsBits.ManageGuild))) return;
 
   const rules = await api.guilds.getAutoModerationRules(guildId);
   await this.replaceCached(redis.automods.keystore(guildId), rules, (r) => redis.automods.set(r));
@@ -519,8 +517,12 @@ class RestQueue {
    clientCache.user.id,
    guildId,
   );
-  await this.replaceCached(redis.commandPermissions.keystore(guildId), commandPerms, (command) =>
-   command.permissions.forEach((perm) => redis.commandPermissions.set(perm, guildId, command.id)),
+  await this.mergeCached(
+   guildId,
+   redis.commandPermissions.keystore(guildId),
+   commandPerms,
+   (command) =>
+    command.permissions.forEach((perm) => redis.commandPermissions.set(perm, guildId, command.id)),
   );
  }
 
@@ -528,12 +530,8 @@ class RestQueue {
   const guild = await redis.guilds.get(guildId);
   if (!guild) return;
 
-  if (!guild.features.includes(GuildFeature.WelcomeScreenEnabled)) {
-   const perms = await getGuildPerms.call(redis, guildId, clientCache.user?.id || '0');
-   if ((perms.response & PermissionFlagsBits.ManageGuild) !== PermissionFlagsBits.ManageGuild) {
-    return;
-   }
-  }
+  const isPublic = guild.features.includes(GuildFeature.WelcomeScreenEnabled);
+  if (!isPublic && !(await this.can(guildId, PermissionFlagsBits.ManageGuild))) return;
 
   const keystoreKey = redis.welcomeScreens.keystore(guildId);
   const keys = await redis.cacheDb.hkeys(keystoreKey);
@@ -549,10 +547,7 @@ class RestQueue {
   const guild = await redis.guilds.get(guildId);
   if (!guild) return;
 
-  const perms = await getGuildPerms.call(redis, guildId, clientCache.user?.id || '0');
-  if ((perms.response & PermissionFlagsBits.ManageGuild) !== PermissionFlagsBits.ManageGuild) {
-   return;
-  }
+  if (!(await this.can(guildId, PermissionFlagsBits.ManageGuild))) return;
 
   const onboarding = await api.guilds.getOnboarding(guildId);
   redis.onboardings.set(onboarding);
@@ -560,7 +555,7 @@ class RestQueue {
 
  private async taskScheduledEvents(guildId: string): Promise<void> {
   const scheduledEvents = await api.guilds.getScheduledEvents(guildId, { with_user_count: true });
-  await this.replaceCached(redis.events.keystore(guildId), scheduledEvents, (e) =>
+  await this.mergeCached(guildId, redis.events.keystore(guildId), scheduledEvents, (e) =>
    redis.events.set(e),
   );
 
@@ -586,13 +581,7 @@ class RestQueue {
  }
 
  private async taskWebhooks(guildId: string): Promise<void> {
-  const perms = await getGuildPerms.call(redis, guildId, clientCache.user?.id || '0');
-  if (
-   (perms.response & PermissionFlagsBits.ManageWebhooks) !==
-   PermissionFlagsBits.ManageWebhooks
-  ) {
-   return;
-  }
+  if (!(await this.can(guildId, PermissionFlagsBits.ManageWebhooks))) return;
 
   const webhooks = await api.guilds.getWebhooks(guildId);
   await this.replaceCached(redis.webhooks.keystore(guildId), webhooks, (w) =>
@@ -601,10 +590,7 @@ class RestQueue {
  }
 
  private async taskIntegrations(guildId: string): Promise<void> {
-  const perms = await getGuildPerms.call(redis, guildId, clientCache.user?.id || '0');
-  if ((perms.response & PermissionFlagsBits.ManageGuild) !== PermissionFlagsBits.ManageGuild) {
-   return;
-  }
+  if (!(await this.can(guildId, PermissionFlagsBits.ManageGuild))) return;
 
   const integrations = await api.guilds.getIntegrations(guildId);
   await this.replaceCached(redis.integrations.keystore(guildId), integrations, (i) =>
@@ -613,12 +599,8 @@ class RestQueue {
  }
 
  private async taskInvites(guildId: string): Promise<void> {
-  const perms = await getGuildPerms.call(redis, guildId, clientCache.user?.id || '0');
-  if ((perms.response & PermissionFlagsBits.ManageGuild) !== PermissionFlagsBits.ManageGuild) {
-   if ((perms.response & PermissionFlagsBits.ViewAuditLog) !== PermissionFlagsBits.ViewAuditLog) {
-    return;
-   }
-  }
+  const { ManageGuild, ViewAuditLog } = PermissionFlagsBits;
+  if (!(await this.can(guildId, ManageGuild, ViewAuditLog))) return;
 
   const invites = await api.guilds.getInvites(guildId);
 
@@ -644,7 +626,7 @@ class RestQueue {
 
  private async taskChannels(guildId: string): Promise<void> {
   const channels = await api.guilds.getChannels(guildId);
-  await this.replaceCached(redis.channels.keystore(guildId), channels, (r) =>
+  await this.mergeCached(guildId, redis.channels.keystore(guildId), channels, (r) =>
    redis.channels.set(r as APIGuildChannel<RChannelTypes>),
   );
  }
@@ -666,14 +648,17 @@ class RestQueue {
  private async taskThreads(guildId: string): Promise<void> {
   const threads = await api.guilds.getActiveThreads(guildId).then((res) => res.threads);
 
+  if (!isShared(guildId)) await this.clearThreads(guildId);
+  threads.forEach((t) => redis.threads.set(t as APIThreadChannel<ThreadChannelType>));
+ }
+
+ private async clearThreads(guildId: string): Promise<void> {
   const channelKeys = await redis.cacheDb.hkeys(redis.channels.keystore(guildId));
   const channelIds = channelKeys.map((k) => k.split(':').slice(2).join(':'));
   const { keystoreKeys, dataKeys } = await redis.threads.getAllGuildKeys(guildId, channelIds);
   if (dataKeys.length || keystoreKeys.length) {
    await redis.cacheDb.del(...dataKeys, ...keystoreKeys);
   }
-
-  threads.forEach((t) => redis.threads.set(t as APIThreadChannel<ThreadChannelType>));
  }
 
  private async taskSoundboardSounds(guildId: string): Promise<void> {
@@ -684,7 +669,7 @@ class RestQueue {
  }
 
  private async taskChannelStatus(guildId: string): Promise<void> {
-  await redis.channelStatus.delAll(guildId);
+  if (!isShared(guildId)) await redis.channelStatus.delAll(guildId);
   await requestVoiceChannelStatuses(guildId);
  }
 
@@ -696,10 +681,12 @@ class RestQueue {
    await Promise.all(stages.map((s) => api.stageInstances.get(s.channel_id).catch(() => null)))
   ).filter((s): s is RStageInstance => !!s);
 
-  await redis.cacheDb.del(
-   ...stages.map((s) => redis.stages.key(s.id)),
-   redis.stages.keystore(guildId),
-  );
+  if (!isShared(guildId)) {
+   await redis.cacheDb.del(
+    ...stages.map((s) => redis.stages.key(s.id)),
+    redis.stages.keystore(guildId),
+   );
+  }
 
   existing.forEach((s) => redis.stages.set(s));
  }
@@ -723,6 +710,23 @@ class RestQueue {
  }
 
  //#region Utilities
+
+ private async can(guildId: string, ...permissions: bigint[]): Promise<boolean> {
+  const { response } = await getGuildPerms.call(redis, guildId, clientCache.user?.id || '0');
+  return [PermissionFlagsBits.Administrator, ...permissions].some(
+   (bit) => (response & bit) === bit,
+  );
+ }
+
+ private async mergeCached<T>(
+  guildId: string,
+  keystoreKey: string,
+  items: T[],
+  write: (item: T) => unknown,
+ ): Promise<void> {
+  if (isShared(guildId)) items.forEach(write);
+  else await this.replaceCached(keystoreKey, items, write);
+ }
 
  private async replaceCached<T>(
   keystoreKey: string,

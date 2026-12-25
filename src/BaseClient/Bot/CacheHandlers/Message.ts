@@ -133,7 +133,7 @@ export default {
     {
      burst_colors: data.burst_colors || [],
      emoji: data.emoji,
-     me: cache?.me || false,
+     me: data.user_id === process.env.mainId || !!cache?.me,
      count_details: cache?.count_details
       ? {
          burst: cache.count_details.burst + (data.burst ? 1 : 0),
@@ -172,7 +172,7 @@ export default {
     {
      burst_colors: cache?.burst_colors || [],
      emoji: data.emoji,
-     me: cache?.me || false,
+     me: data.user_id === process.env.mainId ? false : !!cache?.me,
      count_details: cache?.count_details
       ? {
          burst: cache.count_details.burst - (data.burst ? 1 : 0),

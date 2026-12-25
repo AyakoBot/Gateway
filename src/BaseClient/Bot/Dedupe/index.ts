@@ -1,7 +1,16 @@
 /* eslint-disable no-console */
 import { GatewayDispatchEvents, type GatewayDispatchPayload } from '@discordjs/core';
 
-import { currentKey, dedupeEnabled, DedupeLens, priorityOf } from '../../Cluster/bots.js';
+import isHiddenChannel from '../../../Util/isHiddenChannel.js';
+import {
+ currentBot,
+ currentKey,
+ dedupeEnabled,
+ DedupeLens,
+ defaultIntents,
+ priorityOf,
+ readsText,
+} from '../../Cluster/bots.js';
 import redis from '../Cache.js';
 
 import dedupeKey from './dedupeKey.js';
@@ -14,6 +23,8 @@ export { startPresenceSync } from './presence.js';
 const markerKey = (dk: string) => `gw:dedupe:${dk}`;
 const windowMs = 10000;
 const graceMs = 200;
+const textlessGraceMs = 400;
+const hiddenGraceMs = 2000;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -22,6 +33,22 @@ const contentEvents = new Set<GatewayDispatchEvents>([
  GatewayDispatchEvents.MessageUpdate,
  GatewayDispatchEvents.MessageDelete,
 ]);
+
+const onceEvents = new Set<GatewayDispatchEvents>([
+ GatewayDispatchEvents.ChannelCreate,
+ GatewayDispatchEvents.ChannelDelete,
+]);
+
+const seesTooLittle = (data: GatewayDispatchPayload): boolean =>
+ onceEvents.has(data.t) && isHiddenChannel(data.d as { flags?: number });
+
+const lacksText = (data: GatewayDispatchPayload): boolean =>
+ contentEvents.has(data.t) && !readsText(currentBot?.intents ?? defaultIntents);
+
+const graceFor = (data: GatewayDispatchPayload): number => {
+ if (seesTooLittle(data)) return hiddenGraceMs;
+ return lacksText(data) ? textlessGraceMs : graceMs;
+};
 
 const lensOf = (data: GatewayDispatchPayload): DedupeLens =>
  contentEvents.has(data.t) ? DedupeLens.Content : DedupeLens.Members;
@@ -69,12 +96,12 @@ export const dedupe = async (data: GatewayDispatchPayload): Promise<DedupeVerdic
    Number.MAX_SAFE_INTEGER,
   );
 
-  if (myPriority <= highest) {
+  if (myPriority <= highest && !seesTooLittle(data)) {
    await redis.cacheDb.set(markerKey(dk), currentKey, 'PX', windowMs);
    return DedupeVerdict.Process;
   }
 
-  await wait(graceMs);
+  await wait(graceFor(data));
   const won = await redis.cacheDb.set(markerKey(dk), currentKey, 'PX', windowMs, 'NX');
   return won ? DedupeVerdict.Process : DedupeVerdict.Drop;
  } catch (err) {

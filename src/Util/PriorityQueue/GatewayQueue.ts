@@ -5,14 +5,13 @@
  * - Priority by member count (larger guilds first)
  * - Notified when chunks complete via onChunkComplete()
  */
-import { getRandom } from '@ayako/utility';
 import { GatewayOpcodes } from 'discord-api-types/gateway/v10';
 
-import RedisCache from '../../BaseClient/Bot/Cache.js';
 import { gateway } from '../../BaseClient/Bot/Client.js';
 import calculateShardId from '../calculateShardId.js';
 
 import { BinaryHeap } from './BinaryHeap.js';
+import claimMembers from './claimMembers.js';
 import { CONFIG, type GatewayQueueItem } from './types.js';
 
 /**
@@ -91,20 +90,7 @@ class GatewayQueue {
   if (this.currentGuildId === guildId) return;
   if (this.queue.has((item) => item.guildId === guildId)) return;
 
-  const [alreadyRequested] = await RedisCache.execPipeline<[string | null]>((pipeline) => {
-   pipeline.hget('guild-members-requested', guildId);
-   pipeline.hset('guild-members-requested', guildId, '1');
-   pipeline.call(
-    'hexpire',
-    'guild-members-requested',
-    getRandom(604800 / 2, 604800),
-    'NX',
-    'FIELDS',
-    1,
-    guildId,
-   );
-  });
-  if (alreadyRequested === '1') return;
+  if (!(await claimMembers(guildId))) return;
 
   this.queue.push({
    type: 'gateway',

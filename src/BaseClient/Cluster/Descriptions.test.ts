@@ -17,6 +17,13 @@ const pluginKeys = [
  'VERIFICATION_TOKEN',
  'RP_TOKEN',
  'BOOSTERS_TOKEN',
+ 'LEVELING_TOKEN',
+ 'VOICE_HUBS_TOKEN',
+ 'SUGGESTIONS_TOKEN',
+ 'AUTO_RESPONDER_TOKEN',
+ 'STICKY_TOKEN',
+ 'LOGGING_TOKEN',
+ 'CATEGORY_ROLES_TOKEN',
 ] as const;
 
 // eslint-disable-next-line @typescript-eslint/naming-convention

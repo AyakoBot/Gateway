@@ -1,3 +1,4 @@
+import { getBotIdFromToken } from '@ayako/utility';
 import { Client } from '@discordjs/core';
 import { REST } from '@discordjs/rest';
 import { WebSocketManager } from '@discordjs/ws';
@@ -7,6 +8,8 @@ import { ClusterClient, getInfo } from 'discord-hybrid-sharding';
 import { currentBot, defaultIntents } from '../Cluster/bots.js';
 
 const cleanedToken = (currentBot?.token ?? '').replace('Bot ', '');
+
+export const botId = getBotIdFromToken(cleanedToken);
 
 const rest = new REST({
  api: `http://${process.argv.includes('--dev') ? 'localhost' : 'nirn'}:8080/api`,

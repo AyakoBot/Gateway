@@ -1,8 +1,5 @@
-import type { RChannelTypes } from '@ayako/utility';
 import {
  GatewayDispatchEvents,
- type APIGuildChannel,
- type APIThreadChannel,
  type GatewayApplicationCommandPermissionsUpdateDispatchData,
  type GatewayDispatchPayload,
  type GatewayGuildSoundboardSoundsUpdateDispatchData,
@@ -16,16 +13,13 @@ import {
  type GatewayWebhooksUpdateDispatchData,
 } from '@discordjs/core';
 
-import {
- AllNonThreadGuildChannelTypes,
- AllThreadGuildChannelTypes,
-} from '../../../Typings/Channel.js';
 import emit from '../../../Util/EventBus.js';
 import firstGuildInteraction from '../../../Util/firstGuildInteraction.js';
 import { priorityQueue } from '../../../Util/PriorityQueue/index.js';
+import tagRecipient from '../../../Util/tagRecipient.js';
 import { dedupeEnabled } from '../../Cluster/bots.js';
 import redis from '../Cache.js';
-import { cache } from '../Client.js';
+import { botId, cache } from '../Client.js';
 import { dedupe, DedupeVerdict, maintainPresence } from '../Dedupe/index.js';
 import ready from '../Events/ready.js';
 
@@ -37,6 +31,8 @@ import Integration from './Integration.js';
 import Invite from './Invite.js';
 import Message from './Message.js';
 import Stage from './Stage.js';
+import { storeInteractionThread } from './storeChannel.js';
+import storeCommandPermissions from './storeCommandPermissions.js';
 import Subscription from './Subscription.js';
 import Thread from './Thread.js';
 import Voice from './Voice.js';
@@ -47,15 +43,16 @@ export default async (data: GatewayDispatchPayload, shardId: number) => {
   if ((await dedupe(data)) === DedupeVerdict.Drop) return;
  }
 
+ const payload = tagRecipient(data.t, data.d, botId);
  const handler = caches[data.t];
  if (!handler) {
   try {
-   emit.call(redis, data.t, data.d);
+   emit.call(redis, data.t, payload);
    return;
   } catch (err) {
    // eslint-disable-next-line no-console
    console.error(`[CacheHandler] Error emitting ${data.t}:`, err);
-   emit.call(redis, `raw:${data.t}` as never, data.d);
+   emit.call(redis, `raw:${data.t}` as never, payload);
   }
   return;
  }
@@ -64,14 +61,14 @@ export default async (data: GatewayDispatchPayload, shardId: number) => {
   const res = handler(data.d as Parameters<typeof handler>[0], shardId, []);
 
   if (res instanceof Promise) {
-   res.then((r) => Promise.all(r).then(() => emit.call(redis, data.t, data.d)));
+   res.then((r) => Promise.all(r).then(() => emit.call(redis, data.t, payload)));
   } else {
-   Promise.all(res).then(() => emit.call(redis, data.t, data.d));
+   Promise.all(res).then(() => emit.call(redis, data.t, payload));
   }
  } catch (err) {
   // eslint-disable-next-line no-console
   console.error(`[CacheHandler] Error processing ${data.t}:`, err);
-  emit.call(redis, `raw:${data.t}` as never, data.d);
+  emit.call(redis, `raw:${data.t}` as never, payload);
  }
 };
 
@@ -102,9 +99,7 @@ const caches: Record<
  ) => {
   if (data.guild_id) p.push(firstGuildInteraction(data.guild_id));
 
-  p.push(
-   ...data.permissions.map((perm) => redis.commandPermissions.set(perm, data.guild_id, data.id)),
-  );
+  p.push(storeCommandPermissions(data));
 
   return p;
  },
@@ -141,26 +136,7 @@ const caches: Record<
    p.push(redis.messages.set(data.message, guildId));
   }
 
-  if (!data.channel || !guildId) return p;
-
-  if (AllThreadGuildChannelTypes.includes(data.channel.type)) {
-   p.push(
-    redis.threads.set({
-     ...(data.channel as APIThreadChannel),
-     guild_id: (data.channel as APIThreadChannel).guild_id || guildId,
-    }),
-   );
-   return p;
-  }
-
-  if (!AllNonThreadGuildChannelTypes.includes(data.channel.type)) return p;
-
-  p.push(
-   redis.channels.set({
-    ...(data.channel as APIGuildChannel<RChannelTypes>),
-    guild_id: guildId || (data.channel as APIGuildChannel<RChannelTypes>).guild_id,
-   }),
-  );
+  if (data.channel && guildId) p.push(storeInteractionThread(data.channel, guildId));
 
   return p;
  },
