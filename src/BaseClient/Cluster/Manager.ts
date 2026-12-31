@@ -30,15 +30,16 @@ const managers = bots
  })
  .filter((m) => !!m);
 
-managers.forEach(({ key, manager }) => {
- manager.spawn().catch((e: Response) => {
-  console.log(
-   `[Cluster Manager] Startup Failed for ${key}. Retry after: ${
-    Number(e.headers?.get('retry-after') ?? 0) / 60
-   } Minutes`,
-  );
-  console.error(e);
+export const spawnBots = () =>
+ managers.forEach(({ key, manager }) => {
+  manager.spawn().catch((e: Response) => {
+   console.log(
+    `[Cluster Manager] Startup Failed for ${key}. Retry after: ${
+     Number(e.headers?.get('retry-after') ?? 0) / 60
+    } Minutes`,
+   );
+   console.error(e);
+  });
  });
-});
 
 export default managers;

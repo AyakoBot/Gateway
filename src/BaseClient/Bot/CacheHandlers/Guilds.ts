@@ -31,10 +31,14 @@ import {
 import firstGuildInteraction, {
  forgetGuildInteraction,
 } from '../../../Util/firstGuildInteraction.js';
+import isHiddenChannel from '../../../Util/isHiddenChannel.js';
+import listServers from '../../../Util/listServers.js';
 import { priorityQueue } from '../../../Util/PriorityQueue/index.js';
+import { baseKey, currentBot, defaultIntents, hearsVoice } from '../../Cluster/bots.js';
 import redis from '../Cache.js';
 import { cache } from '../Client.js';
 
+import forgetAbsentVoices from './forgetAbsentVoices.js';
 import { mayNotReplace } from './storeChannel.js';
 
 export default {
@@ -80,12 +84,29 @@ export default {
 
   const guildId = data.id;
   const seededAt = Date.now();
+  const voiceStates = hearsVoice(currentBot?.intents ?? defaultIntents) ? data.voice_states : null;
+
+  if (voiceStates) {
+   p.push(
+    forgetAbsentVoices({
+     guildId,
+     takenAt: seededAt,
+     present: new Set(voiceStates.map((voice) => voice.user_id)),
+     unseenChannels: new Set(data.channels.filter(isHiddenChannel).map((channel) => channel.id)),
+    }),
+   );
+  }
 
   cache.members.set(guildId, data.member_count || 0);
   cache.emojis.set(guildId, data.emojis?.length || 0);
   cache.roles.set(guildId, data.roles?.length || 0);
   cache.stickers.set(guildId, data.stickers?.length || 0);
   cache.sounds.set(guildId, data.soundboard_sounds?.length || 0);
+
+  if (currentBot?.key === baseKey) {
+   const joined = new Map([[guildId, data.member_count || 0]]);
+   redis.queueSync((p: ChainableCommanderInterface) => listServers(p, joined));
+  }
 
   const rGuild = redis.guilds.apiToR(data);
   if (rGuild) {
@@ -196,7 +217,7 @@ export default {
   // eslint-disable-next-line @typescript-eslint/naming-convention
   (data as { soundboard_sounds?: unknown }).soundboard_sounds = undefined;
 
-  for (let i = 0; i < data.voice_states.length; i++) {
+  for (let i = 0; i < (voiceStates ?? []).length; i++) {
    const voice = data.voice_states[i];
    if (!voice.user_id) continue;
    const rVoice = redis.voices.apiToR({ ...voice, guild_id: guildId });

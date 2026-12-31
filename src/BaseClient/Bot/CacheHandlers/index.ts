@@ -14,6 +14,7 @@ import {
 } from '@discordjs/core';
 
 import emit from '../../../Util/EventBus.js';
+import { EventOutcome } from '../../../Util/eventOutcome.js';
 import firstGuildInteraction from '../../../Util/firstGuildInteraction.js';
 import { priorityQueue } from '../../../Util/PriorityQueue/index.js';
 import tagRecipient from '../../../Util/tagRecipient.js';
@@ -22,6 +23,7 @@ import redis from '../Cache.js';
 import { botId, cache } from '../Client.js';
 import { dedupe, DedupeVerdict, maintainPresence } from '../Dedupe/index.js';
 import ready from '../Events/ready.js';
+import metrics from '../Metrics.js';
 
 import AutoModeration from './AutoModeration.js';
 import Channel from './Channel.js';
@@ -37,39 +39,46 @@ import Subscription from './Subscription.js';
 import Thread from './Thread.js';
 import Voice from './Voice.js';
 
-export default async (data: GatewayDispatchPayload, shardId: number) => {
- if (dedupeEnabled) {
-  if ((await maintainPresence(data)) === DedupeVerdict.Drop) return;
-  if ((await dedupe(data)) === DedupeVerdict.Drop) return;
+const isDuplicate = async (data: GatewayDispatchPayload): Promise<boolean> =>
+ dedupeEnabled &&
+ ((await maintainPresence(data)) === DedupeVerdict.Drop ||
+  (await dedupe(data)) === DedupeVerdict.Drop);
+
+const store = async (data: GatewayDispatchPayload, shardId: number): Promise<void> => {
+ const handler = caches[data.t];
+ if (!handler) return;
+
+ await Promise.all(await handler(data.d as Parameters<typeof handler>[0], shardId, []));
+};
+
+const forgetLeft = (data: GatewayDispatchPayload): void => {
+ if (data.t === GatewayDispatchEvents.GuildDelete && !data.d.unavailable) {
+  cache.members.delete(data.d.id);
  }
+};
+
+const passOn = async (data: GatewayDispatchPayload, shardId: number): Promise<EventOutcome> => {
+ forgetLeft(data);
+ if (await isDuplicate(data)) return EventOutcome.Duplicate;
 
  const payload = tagRecipient(data.t, data.d, botId);
- const handler = caches[data.t];
- if (!handler) {
-  try {
-   emit.call(redis, data.t, payload);
-   return;
-  } catch (err) {
-   // eslint-disable-next-line no-console
-   console.error(`[CacheHandler] Error emitting ${data.t}:`, err);
-   emit.call(redis, `raw:${data.t}` as never, payload);
-  }
-  return;
- }
 
  try {
-  const res = handler(data.d as Parameters<typeof handler>[0], shardId, []);
-
-  if (res instanceof Promise) {
-   res.then((r) => Promise.all(r).then(() => emit.call(redis, data.t, payload)));
-  } else {
-   Promise.all(res).then(() => emit.call(redis, data.t, payload));
-  }
+  await store(data, shardId);
  } catch (err) {
   // eslint-disable-next-line no-console
   console.error(`[CacheHandler] Error processing ${data.t}:`, err);
-  emit.call(redis, `raw:${data.t}` as never, payload);
+  return EventOutcome.Lost;
  }
+
+ return emit.call(redis, data.t, payload);
+};
+
+export default async (data: GatewayDispatchPayload, shardId: number) => {
+ const receivedAt = performance.now();
+ const outcome = await passOn(data, shardId);
+
+ metrics.eventHandled(data.t, outcome, (performance.now() - receivedAt) / 1000);
 };
 
 const caches: Record<

@@ -5,6 +5,7 @@ import { gateway } from './BaseClient/Bot/Client.js';
 import { getInfo } from 'discord-hybrid-sharding';
 
 import { startPresenceSync } from './BaseClient/Bot/Dedupe/index.js';
+import metrics from './BaseClient/Bot/Metrics.js';
 import { priorityQueue } from './Util/PriorityQueue/index.js';
 
 if (process.argv.includes('--debug')) console.log('[Debug] Debug mode enabled');
@@ -30,6 +31,7 @@ setInterval(() => {
   import('./BaseClient/Bot/Events/Rest.js'),
  ]);
 
+ metrics.start();
  priorityQueue.start();
  startPresenceSync();
  gateway.connect();

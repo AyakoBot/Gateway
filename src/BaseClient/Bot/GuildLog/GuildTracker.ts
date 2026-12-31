@@ -51,7 +51,7 @@ export default class GuildTracker {
 
   this.known.delete(guildId);
   this.expected.delete(guildId);
-  return { change: GuildChange.Left, summary };
+  return { change: summary ? GuildChange.Left : GuildChange.Ignored, summary };
  };
 
  private createdChange = (shardId: number, guildId: string): GuildChange => {

@@ -64,11 +64,31 @@ test('a real leave keeps the recorded summary and lowers the total', () => {
  assert.equal(tracker.total, 1);
 });
 
-test('leaving an unknown guild reports a leave without a summary', () => {
+test('a guild that never loaded drops out silently and lowers the total', () => {
+ const tracker = new GuildTracker();
+ tracker.ready(0, ['a', 'x']);
+ tracker.created(0, 'a', summary('A'));
+
+ assert.equal(tracker.deleted('x', false).change, GuildChange.Ignored);
+ assert.equal(tracker.total, 1);
+});
+
+test('leaving a guild that was never announced is ignored', () => {
  const tracker = new GuildTracker();
  tracker.ready(0, []);
 
- assert.deepEqual(tracker.deleted('x', false), { change: GuildChange.Left, summary: null });
+ assert.equal(tracker.deleted('x', false).change, GuildChange.Ignored);
+});
+
+test('a guild that is removed during an outage is still a leave', () => {
+ const tracker = new GuildTracker();
+ tracker.ready(0, ['a']);
+ tracker.created(0, 'a', summary('A'));
+ tracker.deleted('a', true);
+
+ const left = tracker.deleted('a', false);
+ assert.equal(left.change, GuildChange.Left);
+ assert.equal(left.summary?.name, 'A');
 });
 
 test('the embed matches the logged format', () => {
@@ -90,7 +110,7 @@ test('the embed matches the logged format', () => {
    ['Guild Name', 'G', true],
    ['Guild ID', 'g1', true],
    ['Membercount', '10', true],
-   ['Guild Owner ID', 'o', true],
+   ['Guild Owner ID', '[`o`](https://discord.com/users/o)', true],
   ],
  );
  assert.equal(joined.footer?.text, 'Total Guilds: 8,509');
@@ -100,4 +120,5 @@ test('the embed matches the logged format', () => {
  assert.equal(left.description, '<@bot> left a Guild');
  assert.equal(left.color, 16711680);
  assert.equal(left.fields?.[0]?.value, 'Unknown');
+ assert.equal(left.fields?.[3]?.value, 'Unknown');
 });

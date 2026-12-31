@@ -1,19 +1,20 @@
 import { scheduleJob } from 'node-schedule';
 
+import listServers from '../../Util/listServers.js';
 import { baseKey, currentBot } from '../Cluster/bots.js';
 
 import redis from './Cache.js';
 import { cache } from './Client.js';
 
-const KEY = 'guild-members';
-const TTL = 15 * 60;
+const ENTRY_TTL = 7 * 24 * 60 * 60;
 
 scheduleJob('guild-members', '0 */5 * * * *', async () => {
- if (currentBot?.key !== baseKey || !cache.members.size) return;
+ if (!cache.members.size) return;
 
- const ids = [...cache.members.keys()];
  await redis.execPipeline((pipeline) => {
-  cache.members.forEach((count, id) => pipeline.hset(KEY, id, String(count)));
-  pipeline.hexpire(KEY, TTL, 'FIELDS', ids.length, ...ids);
+  for (const id of cache.members.keys()) {
+   pipeline.expire(`${redis.guilds.key(id)}:current`, ENTRY_TTL);
+  }
+  if (currentBot?.key === baseKey) listServers(pipeline, cache.members);
  });
 });

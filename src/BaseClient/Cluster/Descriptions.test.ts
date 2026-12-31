@@ -24,6 +24,18 @@ const pluginKeys = [
  'STICKY_TOKEN',
  'LOGGING_TOKEN',
  'CATEGORY_ROLES_TOKEN',
+ 'MODERATION_TOKEN',
+ 'ANTI_SPAM_TOKEN',
+ 'ANTI_RAID_TOKEN',
+ 'ANTI_VIRUS_TOKEN',
+ 'ANTI_INVITES_TOKEN',
+ 'VOTE_PUNISH_TOKEN',
+ 'CENSOR_TOKEN',
+ 'VOTES_TOKEN',
+ 'AUTO_ROLES_TOKEN',
+ 'UTILITY_TOKEN',
+ 'SELF_ROLES_TOKEN',
+ 'MESSAGE_BUILDERS_TOKEN',
 ] as const;
 
 // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -49,7 +61,13 @@ test('plugin bios use singular and plural counts', () => {
  assert.ok(many.includes('Managing `2 Members`\n'));
 });
 
-const userInstallable: readonly string[] = ['INFO_TOKEN', 'REMINDERS_TOKEN', 'RP_TOKEN'];
+const userInstallable: readonly string[] = [
+ 'INFO_TOKEN',
+ 'REMINDERS_TOKEN',
+ 'RP_TOKEN',
+ 'ANTI_VIRUS_TOKEN',
+ 'MESSAGE_BUILDERS_TOKEN',
+];
 
 test('only user-installable bots show user installs', () => {
  const bios = descriptions(4, 821, app);

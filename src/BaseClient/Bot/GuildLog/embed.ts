@@ -1,3 +1,4 @@
+import { userLink } from '@ayako/utility';
 import type { APIEmbed } from 'discord-api-types/v10';
 
 import { GuildChange, type GuildSummary } from './GuildTracker.js';
@@ -27,7 +28,11 @@ export const guildLogEmbed = (
     value: summary?.memberCount != null ? String(summary.memberCount) : unknown,
     inline: true,
    },
-   { name: 'Guild Owner ID', value: summary?.ownerId || unknown, inline: true },
+   {
+    name: 'Guild Owner ID',
+    value: summary?.ownerId ? userLink(summary.ownerId) : unknown,
+    inline: true,
+   },
   ],
   footer: { text: `Total Guilds: ${total.toLocaleString('en-US')}` },
   timestamp: at.toISOString(),

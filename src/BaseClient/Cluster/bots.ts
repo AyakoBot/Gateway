@@ -192,6 +192,119 @@ const definitions: Array<{
   guildLogThread: '1585715478750437589',
   intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
  },
+ {
+  key: 'MODERATION_TOKEN',
+  token: process.env.MODERATION_TOKEN,
+  guildLogThread: '1586921240667627581',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildMembers |
+   GatewayIntentBits.GuildModeration |
+   GatewayIntentBits.GuildVoiceStates |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.MessageContent,
+ },
+ {
+  key: 'ANTI_SPAM_TOKEN',
+  token: process.env.ANTI_SPAM_TOKEN,
+  guildLogThread: '1586921241900753106',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildModeration |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.MessageContent,
+ },
+ {
+  key: 'ANTI_RAID_TOKEN',
+  token: process.env.ANTI_RAID_TOKEN,
+  guildLogThread: '1586921243343593574',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildMembers |
+   GatewayIntentBits.GuildModeration,
+ },
+ {
+  key: 'ANTI_VIRUS_TOKEN',
+  token: process.env.ANTI_VIRUS_TOKEN,
+  guildLogThread: '1586921244786425948',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildModeration |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.MessageContent,
+ },
+ {
+  key: 'ANTI_INVITES_TOKEN',
+  token: process.env.ANTI_INVITES_TOKEN,
+  guildLogThread: '1586921246853955714',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildModeration |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.MessageContent |
+   GatewayIntentBits.AutoModerationExecution,
+ },
+ {
+  key: 'VOTE_PUNISH_TOKEN',
+  token: process.env.VOTE_PUNISH_TOKEN,
+  guildLogThread: '1586921248586207342',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildModeration |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.GuildMessageReactions,
+ },
+ {
+  key: 'CENSOR_TOKEN',
+  token: process.env.CENSOR_TOKEN,
+  guildLogThread: '1586921250180304936',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.MessageContent |
+   GatewayIntentBits.AutoModerationConfiguration |
+   GatewayIntentBits.AutoModerationExecution,
+ },
+ {
+  key: 'VOTES_TOKEN',
+  token: process.env.VOTES_TOKEN,
+  guildLogThread: '1586921251417628884',
+  intents: GatewayIntentBits.Guilds,
+ },
+ {
+  key: 'AUTO_ROLES_TOKEN',
+  token: process.env.AUTO_ROLES_TOKEN,
+  guildLogThread: '1586921252680110197',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildMembers |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.MessageContent,
+ },
+ {
+  key: 'UTILITY_TOKEN',
+  token: process.env.UTILITY_TOKEN,
+  guildLogThread: '1586921254982778880',
+  intents: GatewayIntentBits.Guilds | GatewayIntentBits.GuildMembers,
+ },
+ {
+  key: 'SELF_ROLES_TOKEN',
+  token: process.env.SELF_ROLES_TOKEN,
+  guildLogThread: '1587671808147067032',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildMembers |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.GuildMessageReactions,
+ },
+ {
+  key: 'MESSAGE_BUILDERS_TOKEN',
+  token: process.env.MESSAGE_BUILDERS_TOKEN,
+  guildLogThread: '1587671809547960431',
+  intents:
+   GatewayIntentBits.Guilds |
+   GatewayIntentBits.GuildMessages |
+   GatewayIntentBits.MessageContent,
+ },
 ];
 
 const lensIntents: Record<DedupeLens, [GatewayIntentBits, GatewayIntentBits]> = {
@@ -201,6 +314,9 @@ const lensIntents: Record<DedupeLens, [GatewayIntentBits, GatewayIntentBits]> = 
 
 export const listsMembers = (intents: number): boolean =>
  (intents & GatewayIntentBits.GuildMembers) !== 0;
+
+export const hearsVoice = (intents: number): boolean =>
+ (intents & GatewayIntentBits.GuildVoiceStates) !== 0;
 
 export const readsText = (intents: number): boolean =>
  (intents & GatewayIntentBits.MessageContent) !== 0;

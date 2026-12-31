@@ -8,7 +8,6 @@ import type BotMetricsType from '../Bot/Metrics.js';
 import { baseKey } from './bots.js';
 import type descriptionsType from './Descriptions.js';
 import managers from './Manager.js';
-import Metrics from './Metrics.js';
 
 const getCounts = () =>
  Promise.all(
@@ -96,12 +95,6 @@ const run = () => {
   managers.forEach(async ({ key, manager }) => {
    const counts = allCounts.find((c) => c.key === key);
    if (!counts) return;
-
-   Metrics.guildCount(key, counts.guilds);
-   Metrics.userCount(key, counts.members);
-   Metrics.emojiCount(key, counts.emojis);
-   Metrics.roleCount(key, counts.roles);
-   Metrics.stickerCount(key, counts.stickers);
 
    if (key !== baseKey) return;
 

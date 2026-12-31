@@ -126,4 +126,66 @@ https://support.ayakobot.com
   guilds,
   members,
  ),
+ MODERATION_TOKEN: pluginBio(
+  'Ayako Moderation: bans, mutes, warns and appeals, with a record of every case',
+  guilds,
+  members,
+ ),
+ ANTI_SPAM_TOKEN: pluginBio(
+  'Ayako Anti-Spam: stops message floods and repeats before your team has to',
+  guilds,
+  members,
+ ),
+ ANTI_RAID_TOKEN: pluginBio(
+  'Ayako Anti-Raid: spots a wave of joins, pauses invites and reports who came',
+  guilds,
+  members,
+ ),
+ ANTI_VIRUS_TOKEN: pluginBio(
+  'Ayako Anti-Virus: checks links and removes the ones known to be malicious',
+  guilds,
+  members,
+  app?.approximate_user_install_count ?? 0,
+ ),
+ ANTI_INVITES_TOKEN: pluginBio(
+  'Ayako Anti-Invites: removes invites to other servers, shortened links included',
+  guilds,
+  members,
+ ),
+ VOTE_PUNISH_TOKEN: pluginBio(
+  'Ayako Vote-Punish: members vote on a troublemaker while your team is away',
+  guilds,
+  members,
+ ),
+ CENSOR_TOKEN: pluginBio(
+  'Ayako Censor: reposts messages AutoMod blocked, without the blocked words',
+  guilds,
+  members,
+ ),
+ VOTES_TOKEN: pluginBio(
+  'Ayako Votes: rewards for members who vote for your bot',
+  guilds,
+  members,
+ ),
+ AUTO_ROLES_TOKEN: pluginBio(
+  'Ayako Auto-Roles: roles for everyone who joins, and reports of role pings',
+  guilds,
+  members,
+ ),
+ UTILITY_TOKEN: pluginBio(
+  'Ayako Utility: edit roles, emojis, AutoMod and your server profile on any device',
+  guilds,
+  members,
+ ),
+ SELF_ROLES_TOKEN: pluginBio(
+  'Ayako Self-Roles: members pick their own roles with buttons, menus or reactions',
+  guilds,
+  members,
+ ),
+ MESSAGE_BUILDERS_TOKEN: pluginBio(
+  'Ayako Message Builders: design embeds and component messages and send them',
+  guilds,
+  members,
+  app?.approximate_user_install_count ?? 0,
+ ),
 });

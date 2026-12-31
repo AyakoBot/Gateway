@@ -9,8 +9,12 @@ console.log('+         --debug --warn --dev --local          +');
 console.log('+++++++++++++++++++++++++++++++++++++++++++++++++');
 
 (async () => {
- await import('./BaseClient/Cluster/Manager.js');
+ const { spawnBots } = await import('./BaseClient/Cluster/Manager.js');
+ const { cacheDB } = await import('./BaseClient/Cluster/Redis.js');
+ const { default: watchRedis } = await import('./BaseClient/Cluster/watchRedis.js');
  await import('./BaseClient/Cluster/Events.js');
+ await watchRedis.call(cacheDB);
+ spawnBots();
  await import('./BaseClient/Cluster/Stats.js');
 })();
 
